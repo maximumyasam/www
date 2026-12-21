@@ -1032,6 +1032,7 @@
                 fullName,
                 phone,
                 createdAt: new Date().toLocaleString('tr-TR'),
+                source: 'form',
                 answers: { ...surveyAnswers }
             };
             savedSurveys.unshift(record);
@@ -1041,15 +1042,24 @@
                 console.error(e);
             }
             if (window.cloudSaveSurvey) window.cloudSaveSurvey(record);
+
+            // Formu sıfırla
             surveyStep = 0;
             surveyAnswers = {};
             clearSurveyDraft();
             document.getElementById('surveyFullName').value = '';
             document.getElementById('surveyPhone').value = '';
+
+            // Kaydedilen Değerlendirmeler ve Danışan Listesini güncelle
             renderSurveyStep();
             renderSavedSurveys();
             renderClients();
-            showToast("Değerlendirme başarıyla kaydedildi!");
+
+            // Sağdaki Kaydedilen Değerlendirmeler alanına odaklan
+            const savedList = document.getElementById('savedSurveysList');
+            if (savedList) savedList.scrollTop = 0;
+
+            showToast(`${fullName} adlı danışanın değerlendirmesi "Kaydedilen Değerlendirmeler" alanına kaydedildi!`);
         }
 
         function renderSavedSurveys() {
