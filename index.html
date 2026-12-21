@@ -219,6 +219,9 @@
                                 <i class="fa-solid fa-users text-whatsapp-dark"></i>
                                 Danışan Listesi
                                 <span id="clientCountBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">0</span>
+                                <span id="cloudStatusDot" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Bulut Bağlı
+                                </span>
                             </h2>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" onclick="exportBackup()" title="Tüm danışan ve değerlendirmeleri yedekle" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1">
@@ -240,7 +243,7 @@
                             <span class="text-[11px] font-semibold text-blue-800 whitespace-nowrap flex items-center gap-1.5">
                                 <i class="fa-solid fa-link"></i> Form Sayfa Adresi:
                             </span>
-                            <input id="formBaseUrl" oninput="saveFormBaseUrl()" type="url" placeholder="https://siteniz.netlify.app" class="flex-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-white text-[11px] text-slate-700 outline-none focus:ring-2 focus:ring-blue-400">
+                            <input id="formBaseUrl" oninput="saveFormBaseUrl()" type="url" placeholder="https://mumyasam.github.io" class="flex-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-white text-[11px] text-slate-700 outline-none focus:ring-2 focus:ring-blue-400">
                         </div>
                     </div>
 
@@ -291,7 +294,7 @@
                         İleri
                     </button>
                 </div>
-                <p class="text-center text-[11px] text-slate-400 pb-3 bg-slate-50">Cevaplarınız bu cihazda otomatik kaydediliyor.</p>
+                <p class="text-center text-[11px] text-slate-400 pb-3 bg-slate-50">Cevaplarınız güvenli bulut veritabanına kaydediliyor.</p>
             </div>
 
             <!-- Sağ Sütun: Kaydedilen Değerlendirmeler -->
@@ -375,34 +378,29 @@
         </div>
     </div>
 
-    <!-- Firebase Cloud Veritabanı (Opsiyonel) -->
+    <!-- Firebase Cloud Veritabanı (Bağlı: whatsapp-mesaj-paneli) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        const firebaseConfig = {
+            apiKey: "AIzaSyAKIT-FT8Qd7nHPj4SEYbEsDJ1Op9BVhOw",
+            authDomain: "whatsapp-mesaj-paneli.firebaseapp.com",
+            projectId: "whatsapp-mesaj-paneli",
+            storageBucket: "whatsapp-mesaj-paneli.firebasestorage.app",
+            messagingSenderId: "1027863731484",
+            appId: "1:1027863731484:web:aad45a6262f37a2228eed9"
+        };
+
         let db = null;
-        let currentUser = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wa-panel-default';
 
         async function initCloudDb() {
             try {
-                if (typeof __firebase_config === 'undefined') return;
-                const firebaseConfig = JSON.parse(__firebase_config);
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
-                const auth = getAuth(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
 
                 // Danışanları canlı dinle
-                const clientsCol = collection(db, 'artifacts', appId, 'public', 'data', 'danisanlar');
+                const clientsCol = collection(db, 'danisanlar');
                 onSnapshot(clientsCol, (snap) => {
                     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     if (typeof window.syncClientsFromCloud === 'function') {
@@ -411,7 +409,7 @@
                 }, (err) => console.warn('Bulut danışan okuma hatası:', err));
 
                 // Değerlendirme formlarını canlı dinle
-                const surveysCol = collection(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler');
+                const surveysCol = collection(db, 'degerlendirmeler');
                 onSnapshot(surveysCol, (snap) => {
                     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     if (typeof window.syncSurveysFromCloud === 'function') {
@@ -425,30 +423,30 @@
 
         // Dışa aktarılan bulut yazma/silme fonksiyonları
         window.cloudSaveClient = async function(client) {
-            if (!db || !currentUser) return;
+            if (!db) return;
             try {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'danisanlar', client.id), client);
+                await setDoc(doc(db, 'danisanlar', client.id), client);
             } catch (e) { console.warn('Bulut danışan kayıt hatası:', e); }
         };
 
         window.cloudDeleteClient = async function(id) {
-            if (!db || !currentUser) return;
+            if (!db) return;
             try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'danisanlar', id));
+                await deleteDoc(doc(db, 'danisanlar', id));
             } catch (e) { console.warn('Bulut danışan silme hatası:', e); }
         };
 
         window.cloudSaveSurvey = async function(record) {
-            if (!db || !currentUser) return;
+            if (!db) return;
             try {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler', record.id), record);
+                await setDoc(doc(db, 'degerlendirmeler', record.id), record);
             } catch (e) { console.warn('Bulut değerlendirme kayıt hatası:', e); }
         };
 
         window.cloudDeleteSurvey = async function(id) {
-            if (!db || !currentUser) return;
+            if (!db) return;
             try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler', id));
+                await deleteDoc(doc(db, 'degerlendirmeler', id));
             } catch (e) { console.warn('Bulut değerlendirme silme hatası:', e); }
         };
 
@@ -689,7 +687,7 @@
             text.textContent = (type === 'evet' ? PRESETS.onay : PRESETS.red).replaceAll('{isim}', 'Ayşe Yılmaz');
         }
 
-        // Mesaj Gönderme (API aktifse API, değilse wa.me)
+        // Mesaj Gönderme (API aktifse API, değilse whatsapp://)
         async function dispatchMessage(phone, text) {
             const cleanPhone = formatPhone(phone);
             if (!cleanPhone || cleanPhone.length < 10) {
@@ -854,7 +852,7 @@
             document.getElementById('clientCountBadge').textContent = clients.length;
 
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Henüz kayıtlı danışan yok.</div>`;
+                container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${query ? 'Aramanızla eşleşen danışan bulunamadı.' : 'Henüz danışan eklenmedi.'}</div>`;
                 return;
             }
 
@@ -1062,6 +1060,32 @@
             showToast(`${fullName} adlı danışanın değerlendirmesi "Kaydedilen Değerlendirmeler" alanına kaydedildi!`);
         }
 
+        function addSampleSurvey() {
+            const sample = {
+                id: 's_' + Date.now(),
+                fullName: 'Ayşe Yılmaz (Örnek)',
+                phone: '555 123 45 67',
+                createdAt: new Date().toLocaleString('tr-TR'),
+                source: 'test',
+                answers: {
+                    yas: '26-35',
+                    cinsiyet: 'Kadın',
+                    hedefler: ['Enerji ve yorgunluk', 'Uyku ve rahatlama'],
+                    diyet: 'Hayır',
+                    stres: 'Zaman zaman gergin hissediyorum',
+                    uyku: 'Uykuya dalmakta zorlanıyorum'
+                }
+            };
+            savedSurveys.unshift(sample);
+            try {
+                localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(savedSurveys));
+            } catch (e) {}
+            if (window.cloudSaveSurvey) window.cloudSaveSurvey(sample);
+            renderSavedSurveys();
+            renderClients();
+            showToast("Örnek değerlendirme kaydı eklendi.");
+        }
+
         function renderSavedSurveys() {
             const list = document.getElementById('savedSurveysList');
             const query = (document.getElementById('surveySearchInput')?.value || '').toLowerCase();
@@ -1070,7 +1094,12 @@
             );
             document.getElementById('surveyCountBadge').textContent = savedSurveys.length;
             if (filtered.length === 0) {
-                list.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${query ? 'Aramanızla eşleşen kayıt bulunamadı.' : 'Henüz kaydedilmiş değerlendirme yok.'}</div>`;
+                list.innerHTML = `
+                    <div class="p-8 text-center space-y-3">
+                        <p class="text-xs text-slate-400">${query ? 'Aramanızla eşleşen kayıt bulunamadı.' : 'Henüz kaydedilmiş değerlendirme yok.'}</p>
+                        ${!query ? `<button type="button" onclick="addSampleSurvey()" class="px-3.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-semibold transition">Örnek Değerlendirme Ekle (Test)</button>` : ''}
+                    </div>
+                `;
                 return;
             }
             list.innerHTML = filtered.map(r => `
