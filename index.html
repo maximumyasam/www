@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İzinli WhatsApp Mesaj Paneli</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        whatsapp: {
+                            DEFAULT: '#25D366',
+                            dark: '#128C7E',
+                            teal: '#075E54',
+                            light: '#DCF8C6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Üst Başlık (Header) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-whatsapp flex items-center justify-center text-white shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">İzinli WhatsApp Paneli</h1>
+                    <p class="text-xs text-slate-500">KVKK Uyumlu Danışan İletişim Aracı</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="tabPanelBtn" onclick="switchTab('panel')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
+                    <i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp Paneli
+                </button>
+                <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 transition">
+                    <i class="fa-solid fa-clipboard-list mr-1"></i> Değerlendirme Formu
+                </button>
+                <span id="totalBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    0 İzinli Danışan
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div id="panelView" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- SOL SÜTUN: Şablon, Önizleme ve Hemen Gönder -->
+            <div class="lg:col-span-5 space-y-5">
+
+                <!-- 0. WhatsApp Business Cloud API Ayarları -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <button type="button" onclick="toggleApiPanel()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-whatsapp-dark flex items-center justify-center">
+                                <i class="fa-solid fa-plug text-sm"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">WhatsApp Business API Ayarları</h2>
+                                <p id="apiStatusLabel" class="text-[11px] text-slate-500">Kapalı (wa.me yönlendirme modu)</p>
+                            </div>
+                        </div>
+                        <i id="apiChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
+                    </button>
+                    <div id="apiSettingsBody" class="hidden border-t border-slate-100 p-4 space-y-3 bg-slate-50/50">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input id="apiEnabled" type="checkbox" onchange="saveApiSettings()" class="w-4 h-4 rounded border-slate-300 text-whatsapp focus:ring-whatsapp">
+                            <span class="text-xs font-semibold text-slate-700">Direkt API gönderimini aktif et (uygulama açmadan)</span>
+                        </label>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Phone Number ID</label>
+                            <input id="apiPhoneId" type="text" oninput="saveApiSettings()" placeholder="Örn: 109283746512345" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Access Token (Kalıcı veya Geçici)</label>
+                            <input id="apiToken" type="password" oninput="saveApiSettings()" placeholder="EAAGm0PX4ZCps..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <p class="text-[11px] text-slate-500 leading-snug">
+                            <i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>
+                            Anahtarlarınız sadece kendi tarayıcınızda saklanır. API aktifken <strong>EVET / HAYIR</strong> butonlu interaktif mesajlar doğrudan gönderilir.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 1. Mesaj Şablonu Kartı -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-regular fa-message text-whatsapp-dark"></i>
+                            Mesaj Şablonu
+                        </h2>
+                        <select id="templateSelect" onchange="loadTemplate()" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:ring-2 focus:ring-whatsapp outline-none">
+                            <option value="riza">Açık Rıza / İzin Talebi</option>
+                            <option value="randevu">Randevu Hatırlatma</option>
+                            <option value="takip">Seans Sonrası Takip</option>
+                            <option value="onay_yanit">Otomatik Yanıt: ONAY</option>
+                            <option value="red_yanit">Otomatik Yanıt: RED</option>
+                            <option value="bos">Boş Şablon</option>
+                        </select>
+                    </div>
+
+                    <textarea id="messageInput" oninput="updatePreview()" rows="4" placeholder="Mesajınızı buraya yazın..." class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-whatsapp focus:border-whatsapp outline-none transition resize-none"></textarea>
+
+                    <!-- Değişken Etiketleri -->
+                    <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs text-slate-500 mr-1">Değişken ekle:</span>
+                        <button type="button" onclick="insertTag('{isim}')" class="px-2 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition">{isim}</button>
+                        <button type="button" onclick="insertTag('{tarih}')" class="px-2 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition">{tarih}</button>
+                        <button type="button" onclick="insertTag('{saat}')" class="px-2 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md transition">{saat}</button>
+                    </div>
+                </div>
+
+                <!-- 2. Canlı WhatsApp Mesaj & Buton Önizleme Kartı (Görseldeki Tasarım) -->
+                <div class="bg-[#efeae2] rounded-2xl border border-slate-200 shadow-sm p-4">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+                        <span>WhatsApp Önizleme (API Şablonu)</span>
+                        <i class="fa-brands fa-whatsapp text-whatsapp-dark text-sm"></i>
+                    </div>
+                    <div class="max-w-sm bg-white rounded-xl rounded-tl-none shadow-sm overflow-hidden border border-slate-200/70">
+                        <div id="previewText" class="p-3 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed"></div>
+                        <div class="border-t border-slate-100 divide-y divide-slate-100">
+                            <button type="button" onclick="simulatePreviewReply(true)" class="w-full py-2.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#00a884] hover:bg-slate-50 active:bg-slate-100 transition">
+                                <i class="fa-solid fa-reply text-xs"></i>
+                                <span>EVET</span>
+                            </button>
+                            <button type="button" onclick="simulatePreviewReply(false)" class="w-full py-2.5 px-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#00a884] hover:bg-slate-50 active:bg-slate-100 transition">
+                                <i class="fa-solid fa-reply text-xs"></i>
+                                <span>HAYIR</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="previewAutoReply" class="hidden mt-3 max-w-sm ml-auto bg-[#d9fdd3] rounded-xl rounded-tr-none shadow-sm p-3 text-xs text-slate-800 border border-emerald-200/60"></div>
+                    <p class="mt-2.5 text-[11px] text-slate-500 leading-snug">
+                        <i class="fa-solid fa-circle-info mr-1"></i>
+                        Not: Tıklanabilir <strong>EVET / HAYIR</strong> butonları sadece resmi <strong>WhatsApp Business API</strong> ile danışanın ekranına gönderilebilir.
+                    </p>
+                </div>
+
+                <!-- 3. Hemen Gönder Kartı -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane text-whatsapp-dark"></i>
+                        Hemen Gönder (Liste Dışı)
+                    </h2>
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Ad Soyad (Opsiyonel)</label>
+                                <input id="quickName" type="text" placeholder="Örn: Ayşe Yılmaz" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Telefon (Başında 0 olmadan)</label>
+                                <input id="quickPhone" type="tel" placeholder="5XX XXX XX XX" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                            </div>
+                        </div>
+                        <label class="flex items-start gap-2 cursor-pointer select-none">
+                            <input id="quickConsent" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-whatsapp focus:ring-whatsapp">
+                            <span class="text-xs text-slate-600">Bu kişiye WhatsApp üzerinden mesaj göndermek için açık rıza/izin aldığımı onaylıyorum.</span>
+                        </label>
+                        <button type="button" onclick="sendQuickMessage()" class="w-full py-2.5 px-4 bg-whatsapp hover:bg-whatsapp-dark text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>Hemen Gönder</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SAĞ SÜTUN: Danışan Ekleme ve Danışan Listesi -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Danışan Ekleme Formu -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-whatsapp-dark"></i>
+                        Yeni Danışan Ekle
+                    </h2>
+                    <form onsubmit="addClient(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-4">
+                            <input id="clientName" type="text" required placeholder="Ad Soyad" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <input id="clientPhone" type="tel" required placeholder="5XX XXX XX XX" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <input id="clientDate" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <input id="clientTime" type="time" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                        </div>
+                        <div class="sm:col-span-12 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input id="clientConsent" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-whatsapp focus:ring-whatsapp">
+                                <span class="text-xs font-medium text-slate-700">İletişim izni (Açık Rıza) alındı</span>
+                            </label>
+                            <button type="submit" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-xl transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                                Listeye Ekle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Danışan Listesi Tablosu -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-users text-whatsapp-dark"></i>
+                                Danışan Listesi
+                            </h2>
+                            <div class="relative w-full sm:w-56">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input id="searchInput" oninput="renderClients()" type="text" placeholder="Danışan ara..." class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-whatsapp outline-none">
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-sky-50/70 border border-sky-200/70 rounded-xl p-2.5">
+                            <label for="formBaseUrl" class="text-[11px] font-semibold text-sky-800 whitespace-nowrap flex items-center gap-1">
+                                <i class="fa-solid fa-globe"></i> Form Sayfa Adresi:
+                            </label>
+                            <input id="formBaseUrl" type="url" oninput="saveFormBaseUrl()" placeholder="https://siteniz.com/whatsapp_panel.html" class="flex-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs text-slate-700 focus:ring-2 focus:ring-sky-400 outline-none">
+                        </div>
+                    </div>
+
+                    <div id="clientListContainer" class="divide-y divide-slate-100">
+                        <!-- Danışan satırları JavaScript ile buraya eklenecek -->
+                    </div>
+
+                    <div id="emptyState" class="hidden py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-regular fa-address-book text-xl"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600">Henüz kayıtlı danışan yok</p>
+                        <p class="text-xs text-slate-400 mt-1">Yukarıdaki formdan yeni danışan ekleyebilirsiniz.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- YENİ SEKME: DANIŞAN DEĞERLENDİRME FORMU -->
+        <div id="formView" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- SOL: Çok Adımlı Değerlendirme Formu -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <!-- İlerleme Çubuğu -->
+                    <div class="px-6 pt-5 pb-3 border-b border-slate-100">
+                        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
+                            <span>İlerleme</span>
+                            <span id="surveyProgressText">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="surveyProgressBar" class="h-full bg-[#007a68] transition-all duration-300 rounded-full" style="width: 16%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Form İçeriği -->
+                    <div class="p-6">
+                        <div id="surveyStepHeader" class="mb-5">
+                            <h2 id="surveyStepTitle" class="text-xl font-bold text-[#003b36]">Danışan Bilgileri</h2>
+                            <p id="surveyStepSubtitle" class="text-xs text-slate-400 mt-1">Adım 1 / 6</p>
+                        </div>
+
+                        <div id="surveyStepContent" class="space-y-6 min-h-[260px]">
+                            <!-- Adımlar JS ile buraya çizilecek -->
+                        </div>
+
+                        <div id="surveyError" class="hidden mt-4 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                            Lütfen zorunlu alanları doldurun.
+                        </div>
+
+                        <!-- Geri / İleri Butonları -->
+                        <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-between">
+                            <button type="button" id="surveyPrevBtn" onclick="prevSurveyStep()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                Geri
+                            </button>
+                            <span id="surveyCounter" class="text-xs font-medium text-slate-500">0 / 2</span>
+                            <button type="button" id="surveyNextBtn" onclick="nextSurveyStep()" class="px-6 py-2.5 rounded-xl bg-[#003b36] hover:bg-[#002925] text-white text-sm font-semibold transition">
+                                İleri
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400 text-center mt-4">Cevaplarınız bu cihazda otomatik kaydediliyor.</p>
+                    </div>
+                </div>
+
+                <!-- SAĞ: Kaydedilen Değerlendirmeler Listesi -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-folder-open text-[#007a68]"></i>
+                            Kaydedilen Değerlendirmeler
+                        </h3>
+                        <span id="savedFormsBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 Kayıt</span>
+                    </div>
+                    <div id="savedFormsList" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+                        <!-- Kayıtlar JS ile eklenecek -->
+                    </div>
+                    <div id="savedFormsEmpty" class="py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-regular fa-clipboard text-xl"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600">Henüz kayıtlı değerlendirme yok</p>
+                        <p class="text-xs text-slate-400 mt-1">Soldaki formu tamamlayıp kaydettiğinizde burada listelenir.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Değerlendirme Detay Modalı -->
+    <div id="surveyDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 id="modalClientName" class="text-base font-bold text-slate-900">Danışan Değerlendirmesi</h3>
+                    <p id="modalClientMeta" class="text-xs text-slate-500"></p>
+                </div>
+                <button type="button" onclick="closeSurveyModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+            <div class="p-4 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50">
+                <button type="button" id="modalSendWpBtn" class="px-4 py-2 rounded-xl bg-whatsapp hover:bg-whatsapp-dark text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i class="fa-brands fa-whatsapp"></i> Özeti WhatsApp'tan Gönder
+                </button>
+                <button type="button" onclick="closeSurveyModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition">
+                    Kapat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim (Toast) Kutusu -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <i class="fa-solid fa-circle-info text-whatsapp"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <!-- Bulut Veritabanı Bağlantısı -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        async function initCloudSync() {
+            if (typeof __firebase_config === 'undefined') return;
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                // Canlı dinleme: danışan form kaydettiğinde otomatik güncellenir
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler');
+                onSnapshot(colRef, (snapshot) => {
+                    const cloudItems = [];
+                    snapshot.forEach((docSnap) => {
+                        cloudItems.push(docSnap.data());
+                    });
+                    // Tarihe göre en yeni üstte olacak şekilde sırala
+                    cloudItems.sort((a, b) => (b.id || 0) - (a.id || 0));
+                    window.savedSurveysFromCloud = cloudItems;
+                    if (typeof window.syncCloudSurveys === 'function') {
+                        window.syncCloudSurveys(cloudItems);
+                    }
+                }, (error) => {
+                    console.error("Bulut dinleme hatası:", error);
+                });
+            } catch (err) {
+                console.error("Bulut bağlantısı başlatılamadı:", err);
+            }
+        }
+
+        window.saveSurveyToCloud = async function(record) {
+            if (!db || !currentUser) return false;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler', String(record.id));
+                await setDoc(docRef, record);
+                return true;
+            } catch (err) {
+                console.error("Buluta kaydetme hatası:", err);
+                return false;
+            }
+        };
+
+        window.deleteSurveyFromCloud = async function(id) {
+            if (!db || !currentUser) return false;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler', String(id));
+                await deleteDoc(docRef);
+                return true;
+            } catch (err) {
+                console.error("Buluttan silme hatası:", err);
+                return false;
+            }
+        };
+
+        initCloudSync();
+    </script>
+
+    <script>
+        // Hazır mesaj şablonları
+        const TEMPLATES = {
+            riza: "Merhaba {isim}, size randevu hatırlatma ve bilgilendirme mesajları gönderebilmemiz için onayınız gerekiyor. Kabul ediyorsanız lütfen EVET, istemiyorsanız HAYIR olarak yanıtlayınız.",
+            randevu: "Merhaba {isim}, {tarih} tarihinde saat {saat} için randevunuz bulunmaktadır. Katılım durumunuzu teyit etmek için EVET veya HAYIR yanıtı verebilirsiniz.",
+            takip: "Merhaba {isim}, son görüşmemizden bu yana kendinizi nasıl hissediyorsunuz? Bir sorunuz olursa bu mesajı yanıtlayabilirsiniz.",
+            onay_yanit: "Teşekkür ederiz {isim}! İletişim izniniz onaylanmıştır. Bundan sonraki randevu bilgilendirmeleriniz bu kanal üzerinden paylaşılacaktır.",
+            red_yanit: "Anlaşıldı {isim}, talebiniz üzerine iletişim izniniz iptal edilmiştir. Size tekrar bilgilendirme mesajı gönderilmeyecektir. İyi günler dileriz.",
+            bos: ""
+        };
+
+        const STORAGE_KEY = 'whatsapp_iznliler_v2';
+        const API_STORAGE_KEY = 'whatsapp_api_settings_v1';
+        const SURVEY_STORAGE_KEY = 'danisan_degerlendirme_kayitlari_v1';
+        const SURVEY_DRAFT_KEY = 'danisan_degerlendirme_taslak_v1';
+        const FORM_BASE_URL_KEY = 'whatsapp_form_base_url_v1';
+        let clients = [];
+        let savedSurveys = [];
+        let surveyStep = 0;
+        let surveyAnswers = {};
+        let toastTimer = null;
+
+        // Değerlendirme Formu Adımları (Görsellerdeki birebir sorular)
+        const SURVEY_STEPS = [
+            {
+                title: "Danışan Bilgileri",
+                questions: [
+                    { id: "fullName", label: "Ad Soyad", type: "text", placeholder: "Örn: Ayşe Yılmaz", required: true },
+                    { id: "phone", label: "Telefon Numarası (Başında 0 olmadan)", type: "tel", placeholder: "5XX XXX XX XX", required: true }
+                ]
+            },
+            {
+                title: "Yaş ve Cinsiyet",
+                questions: [
+                    {
+                        id: "yas",
+                        label: "Yaşınız?",
+                        type: "single",
+                        required: true,
+                        options: ["18 yaş altı", "18-25", "26-35", "36-45", "46-55", "56-65", "65+"]
+                    },
+                    {
+                        id: "cinsiyet",
+                        label: "Cinsiyetiniz?",
+                        type: "single",
+                        required: true,
+                        options: ["Kadın", "Erkek", "Belirtmek istemiyorum"]
+                    }
+                ]
+            },
+            {
+                title: "Hedefler ve İlgi Alanları",
+                questions: [
+                    {
+                        id: "hedefler",
+                        label: "Hangi alanlarda beslenme desteği arıyorsunuz? (En fazla 3)",
+                        hint: "En fazla 3 seçim",
+                        type: "multi",
+                        max: 3,
+                        required: true,
+                        options: [
+                            "Enerji ve yorgunluk",
+                            "Bağışıklık sisteminin normal işleyişi",
+                            "Kemik ve kas sağlığı",
+                            "Saç, cilt ve tırnak",
+                            "Zihinsel performans ve odak",
+                            "Uyku ve rahatlama",
+                            "Stres ve günlük denge",
+                            "Sindirim",
+                            "Kalp fonksiyonu",
+                            "Normal kan şekeri seviyesi",
+                            "Kilo yönetimi sürecinde beslenme",
+                            "Spor ve performans",
+                            "Sağlıklı yaşlanma",
+                            "Hiçbiri"
+                        ]
+                    }
+                ]
+            },
+            {
+                title: "Beslenme ve Diyet",
+                questions: [
+                    {
+                        id: "beslenme_duzeni",
+                        label: "Özel bir beslenme düzeni uyguluyor musunuz?",
+                        type: "single",
+                        required: true,
+                        options: ["Hayır", "Pesketaryen", "Vejetaryen", "Bitki bazlı", "Paleo", "Vegan", "Ketojenik"]
+                    },
+                    {
+                        id: "meyve_sebze",
+                        label: "Günde kaç porsiyon taze meyve ve sebze tüketiyorsunuz?",
+                        type: "single",
+                        required: false,
+                        options: ["0-2 porsiyon", "3-5 porsiyon", "6 veya daha fazla"]
+                    },
+                    {
+                        id: "kalsiyum",
+                        label: "Günde kaç porsiyon kalsiyumdan zengin besin tüketiyorsunuz?",
+                        type: "single",
+                        required: false,
+                        options: ["0-2 porsiyon", "3-4 porsiyon", "5 veya daha fazla"]
+                    },
+                    {
+                        id: "balik",
+                        label: "Haftada kaç porsiyon balık tüketiyorsunuz?",
+                        type: "single",
+                        required: false,
+                        options: ["0-1 porsiyon", "2-3 porsiyon", "4 veya daha fazla"]
+                    }
+                ]
+            },
+            {
+                title: "Yaşam Tarzı ve Alışkanlıklar",
+                questions: [
+                    {
+                        id: "hekim_takviye",
+                        label: "Hekiminiz size yakın zamanda aşağıdakilerden birini kullanmanızı söyledi mi?",
+                        type: "multi",
+                        required: false,
+                        options: ["Hayır", "Magnezyum", "B12 vitamini", "Demir", "D vitamini"]
+                    },
+                    { id: "alkol", label: "Alkol kullanıyor musunuz?", type: "single", required: false, options: ["Evet", "Hayır"] },
+                    { id: "sigara", label: "Sigara kullanıyor musunuz?", type: "single", required: false, options: ["Evet", "Hayır"] },
+                    { id: "kilo_verme", label: "Kilo vermeye çalışıyor musunuz?", type: "single", required: false, options: ["Evet", "Hayır"] },
+                    { id: "aralikli_oruc", label: "Aralıklı oruç uyguluyor musunuz?", type: "single", required: false, options: ["Evet", "Hayır"] },
+                    { id: "duzenli_spor", label: "Düzenli spor yapıyor musunuz?", type: "single", required: false, options: ["Evet", "Hayır"] }
+                ]
+            },
+            {
+                title: "Semptomlar ve İhtiyaçlar",
+                questions: [
+                    {
+                        id: "sac_cilt_destek",
+                        label: "Saç, cilt ve tırnaklarınız için beslenme desteği ister misiniz?",
+                        type: "single",
+                        required: false,
+                        options: ["Hayır", "Genel destek", "Kuru cilt", "Saç ve tırnak"]
+                    },
+                    {
+                        id: "sindirim",
+                        label: "Sindirim alışkanlıklarınızla ilgili hangisi size uyuyor?",
+                        type: "single",
+                        required: false,
+                        options: ["Sorun yok", "Sık şişkinlik hissi", "Düzensiz bağırsak alışkanlığı", "Ağır yemeklerden sonra rahatsızlık"]
+                    },
+                    {
+                        id: "stres",
+                        label: "Son dönemde stres düzeyinizi nasıl tanımlarsınız?",
+                        type: "single",
+                        required: false,
+                        options: ["Genel olarak iyi", "Zaman zaman gergin hissediyorum", "Sık sık stresli hissediyorum"]
+                    },
+                    {
+                        id: "odaklanma",
+                        label: "Odaklanma ve hafızanızı nasıl değerlendirirsiniz?",
+                        type: "single",
+                        required: false,
+                        options: ["Her şey yolunda", "Bazen odağımı kaybediyorum", "Biraz unutkan olabiliyorum"]
+                    },
+                    {
+                        id: "enerji",
+                        label: "Gün içindeki enerji düzeyinizi nasıl değerlendirirsiniz?",
+                        type: "single",
+                        required: false,
+                        options: ["Şikâyetim yok", "Gün içinde dalgalanıyor", "Sıklıkla yorgun hissediyorum"]
+                    },
+                    {
+                        id: "uyku",
+                        label: "Uykunuzu nasıl değerlendirirsiniz?",
+                        type: "single",
+                        required: false,
+                        options: ["İyi uyuyorum", "Uykuya dalmakta zorlanıyorum", "Gece uyanıyorum"]
+                    }
+                ]
+            }
+        ];
+
+        // Sayfa yüklendiğinde çalıştır
+        window.onload = function () {
+            loadClients();
+            loadApiSettings();
+            loadFormBaseUrl();
+            loadSurveys();
+            document.getElementById('templateSelect').value = 'riza';
+            loadTemplate();
+            renderClients();
+
+            // URL'den gelen danışan bilgilerini kontrol et (?form=1&ad=...&tel=...)
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('form') === '1') {
+                const ad = params.get('ad');
+                const tel = params.get('tel');
+                if (ad) surveyAnswers.fullName = ad;
+                if (tel) surveyAnswers.phone = tel;
+                saveSurveyDraft();
+                switchTab('form');
+                if (ad && tel) surveyStep = 1;
+            }
+
+            renderSurveyStep();
+            renderSavedSurveys();
+        };
+
+        // Danışana gönderilecek formun ana adresini yükle ve kaydet
+        function loadFormBaseUrl() {
+            const input = document.getElementById('formBaseUrl');
+            if (!input) return;
+            try {
+                const saved = localStorage.getItem(FORM_BASE_URL_KEY);
+                if (saved) {
+                    input.value = saved;
+                    return;
+                }
+            } catch (e) {
+                console.error("Form URL okuma hatası:", e);
+            }
+            // Eğer sayfa gerçek bir http/https adresinde açıldıysa otomatik doldur
+            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                const origin = window.location.origin;
+                if (origin && origin !== 'null' && !window.location.pathname.includes('srcdoc')) {
+                    input.value = origin + window.location.pathname;
+                }
+            }
+        }
+
+        function saveFormBaseUrl() {
+            const input = document.getElementById('formBaseUrl');
+            if (!input) return;
+            try {
+                localStorage.setItem(FORM_BASE_URL_KEY, input.value.trim());
+            } catch (e) {
+                console.error("Form URL kaydetme hatası:", e);
+            }
+        }
+
+        // Danışana kişiye özel değerlendirme formu linki gönder
+        function sendFormLink(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            const input = document.getElementById('formBaseUrl');
+            let baseUrl = input ? input.value.trim() : '';
+
+            if (!baseUrl) {
+                if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.origin !== 'null') {
+                    baseUrl = window.location.origin + window.location.pathname;
+                }
+            }
+
+            if (!baseUrl || (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://'))) {
+                showToast("Lütfen önce 'Form Sayfa Adresi' alanına geçerli bir https:// linki girin.");
+                if (input) input.focus();
+                return;
+            }
+
+            // Varsa sondaki ? veya # parametrelerini temizle
+            baseUrl = baseUrl.split('?')[0].split('#')[0];
+
+            const formUrl = `${baseUrl}?form=1&ad=${encodeURIComponent(client.name)}&tel=${encodeURIComponent(client.phone)}`;
+            const msg = `Merhaba ${client.name}, size özel beslenme ve yaşam tarzı değerlendirme formumuzu doldurmak için aşağıdaki linke tıklayabilirsiniz:\n\n${formUrl}`;
+            dispatchMessage(client.phone, msg, false);
+        }
+
+        // Sekme değiştirme
+        function switchTab(tab) {
+            const panelView = document.getElementById('panelView');
+            const formView = document.getElementById('formView');
+            const tabPanelBtn = document.getElementById('tabPanelBtn');
+            const tabFormBtn = document.getElementById('tabFormBtn');
+
+            if (tab === 'panel') {
+                panelView.classList.remove('hidden');
+                formView.classList.add('hidden');
+                tabPanelBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition";
+                tabFormBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 transition";
+            } else {
+                panelView.classList.add('hidden');
+                formView.classList.remove('hidden');
+                tabFormBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition";
+                tabPanelBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 transition";
+            }
+        }
+
+        // Kayıtlı değerlendirmeleri ve taslağı yükle
+        function loadSurveys() {
+            try {
+                const raw = localStorage.getItem(SURVEY_STORAGE_KEY);
+                if (raw) savedSurveys = JSON.parse(raw);
+                const draft = localStorage.getItem(SURVEY_DRAFT_KEY);
+                if (draft) surveyAnswers = JSON.parse(draft);
+            } catch (e) {
+                console.error("Değerlendirme yükleme hatası:", e);
+            }
+        }
+
+        function saveSurveyDraft() {
+            try {
+                localStorage.setItem(SURVEY_DRAFT_KEY, JSON.stringify(surveyAnswers));
+            } catch (e) {
+                console.error("Taslak kaydetme hatası:", e);
+            }
+        }
+
+        function renderSurveyStep() {
+            const step = SURVEY_STEPS[surveyStep];
+            const totalSteps = SURVEY_STEPS.length;
+            const progress = Math.round(((surveyStep + 1) / totalSteps) * 100);
+
+            document.getElementById('surveyProgressText').textContent = `${progress}%`;
+            document.getElementById('surveyProgressBar').style.width = `${progress}%`;
+            document.getElementById('surveyStepTitle').textContent = step.title;
+            document.getElementById('surveyStepSubtitle').textContent = `Adım ${surveyStep + 1} / ${totalSteps}`;
+            document.getElementById('surveyPrevBtn').disabled = surveyStep === 0;
+            document.getElementById('surveyPrevBtn').classList.toggle('opacity-40', surveyStep === 0);
+            document.getElementById('surveyNextBtn').textContent = surveyStep === totalSteps - 1 ? 'Kaydet' : 'İleri';
+            document.getElementById('surveyError').classList.add('hidden');
+
+            const content = document.getElementById('surveyStepContent');
+            content.innerHTML = "";
+
+            step.questions.forEach(q => {
+                const block = document.createElement('div');
+                block.className = "space-y-2.5";
+
+                const label = document.createElement('label');
+                label.className = "block text-sm font-semibold text-slate-800";
+                label.innerHTML = `${escapeHtml(q.label)}${q.required ? '<span class="text-rose-600 ml-0.5">*</span>' : ''}`;
+                block.appendChild(label);
+
+                if (q.hint) {
+                    const hint = document.createElement('p');
+                    hint.className = "text-xs text-slate-400";
+                    hint.textContent = q.hint;
+                    block.appendChild(hint);
+                }
+
+                if (q.type === 'text' || q.type === 'tel') {
+                    const input = document.createElement('input');
+                    input.type = q.type;
+                    input.placeholder = q.placeholder || '';
+                    input.value = surveyAnswers[q.id] || '';
+                    input.className = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-[#007a68] outline-none";
+                    input.oninput = (e) => {
+                        surveyAnswers[q.id] = e.target.value;
+                        saveSurveyDraft();
+                        updateSurveyCounter();
+                    };
+                    block.appendChild(input);
+                } else {
+                    const chipsWrap = document.createElement('div');
+                    chipsWrap.className = "flex flex-wrap gap-2";
+
+                    q.options.forEach(opt => {
+                        const btn = document.createElement('button');
+                        btn.type = "button";
+                        btn.textContent = opt;
+
+                        const isSelected = q.type === 'multi'
+                            ? Array.isArray(surveyAnswers[q.id]) && surveyAnswers[q.id].includes(opt)
+                            : surveyAnswers[q.id] === opt;
+
+                        btn.className = isSelected
+                            ? "px-4 py-2 rounded-full text-xs sm:text-sm font-medium border border-[#003b36] bg-[#003b36] text-white transition"
+                            : "px-4 py-2 rounded-full text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:border-[#007a68] hover:text-[#003b36] transition";
+
+                        btn.onclick = () => {
+                            if (q.type === 'single') {
+                                surveyAnswers[q.id] = opt;
+                            } else {
+                                let arr = Array.isArray(surveyAnswers[q.id]) ? [...surveyAnswers[q.id]] : [];
+                                if (opt === 'Hiçbiri' || opt === 'Hayır') {
+                                    arr = arr.includes(opt) ? [] : [opt];
+                                } else {
+                                    arr = arr.filter(x => x !== 'Hiçbiri' && x !== 'Hayır');
+                                    if (arr.includes(opt)) {
+                                        arr = arr.filter(x => x !== opt);
+                                    } else {
+                                        if (q.max && arr.length >= q.max) {
+                                            showToast(`En fazla ${q.max} seçenek seçebilirsiniz.`);
+                                            return;
+                                        }
+                                        arr.push(opt);
+                                    }
+                                }
+                                surveyAnswers[q.id] = arr;
+                            }
+                            saveSurveyDraft();
+                            renderSurveyStep();
+                        };
+                        chipsWrap.appendChild(btn);
+                    });
+                    block.appendChild(chipsWrap);
+                }
+
+                content.appendChild(block);
+            });
+
+            updateSurveyCounter();
+        }
+
+        function updateSurveyCounter() {
+            const step = SURVEY_STEPS[surveyStep];
+            let answered = 0;
+            step.questions.forEach(q => {
+                const val = surveyAnswers[q.id];
+                if (Array.isArray(val) ? val.length > 0 : Boolean(val && String(val).trim())) {
+                    answered++;
+                }
+            });
+            document.getElementById('surveyCounter').textContent = `${answered} / ${step.questions.length}`;
+        }
+
+        function prevSurveyStep() {
+            if (surveyStep > 0) {
+                surveyStep--;
+                renderSurveyStep();
+            }
+        }
+
+        function nextSurveyStep() {
+            const step = SURVEY_STEPS[surveyStep];
+            const errEl = document.getElementById('surveyError');
+
+            for (const q of step.questions) {
+                if (!q.required) continue;
+                const val = surveyAnswers[q.id];
+                const empty = Array.isArray(val) ? val.length === 0 : !val || !String(val).trim();
+                if (empty) {
+                    errEl.textContent = `Lütfen zorunlu alanı doldurun: "${q.label}"`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (q.id === 'phone' && normalizePhone(val).length < 10) {
+                    errEl.textContent = "Lütfen geçerli bir telefon numarası girin.";
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            errEl.classList.add('hidden');
+            if (surveyStep < SURVEY_STEPS.length - 1) {
+                surveyStep++;
+                renderSurveyStep();
+            } else {
+                saveCompletedSurvey();
+            }
+        }
+
+        function saveCompletedSurvey() {
+            const record = {
+                id: Date.now(),
+                createdAt: new Date().toLocaleString('tr-TR'),
+                fullName: (surveyAnswers.fullName || '').trim(),
+                phone: normalizePhone(surveyAnswers.phone || ''),
+                answers: { ...surveyAnswers }
+            };
+
+            savedSurveys.unshift(record);
+            try {
+                localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(savedSurveys));
+                localStorage.removeItem(SURVEY_DRAFT_KEY);
+            } catch (e) {
+                console.error("Kayıt hatası:", e);
+            }
+
+            // Buluta da kaydet (danışan doldurduğunda uzmanın ekranına düşmesi için)
+            if (typeof window.saveSurveyToCloud === 'function') {
+                window.saveSurveyToCloud(record);
+            }
+
+            surveyAnswers = {};
+            surveyStep = 0;
+            renderSurveyStep();
+            renderSavedSurveys();
+            showToast(`${record.fullName} için değerlendirme kaydedildi!`);
+        }
+
+        // Buluttan gelen kayıtları listeye aktar
+        window.syncCloudSurveys = function(cloudItems) {
+            if (!Array.isArray(cloudItems)) return;
+            savedSurveys = cloudItems;
+            try {
+                localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(savedSurveys));
+            } catch (e) {
+                console.error("Yerel eşitleme hatası:", e);
+            }
+            renderSavedSurveys();
+        };
+
+        function renderSavedSurveys() {
+            const list = document.getElementById('savedFormsList');
+            const empty = document.getElementById('savedFormsEmpty');
+            document.getElementById('savedFormsBadge').textContent = `${savedSurveys.length} Kayıt`;
+
+            list.innerHTML = "";
+            if (savedSurveys.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            savedSurveys.forEach(rec => {
+                const row = document.createElement('div');
+                row.className = "p-4 hover:bg-slate-50 transition flex items-start justify-between gap-3";
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(rec.fullName)}</p>
+                        <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-phone text-[10px] mr-1"></i>+${escapeHtml(rec.phone)}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(rec.createdAt)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openSurveyModal(${rec.id})" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">
+                            İncele
+                        </button>
+                        <button type="button" onclick="deleteSurvey(${rec.id})" title="Sil" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function deleteSurvey(id) {
+            savedSurveys = savedSurveys.filter(r => r.id !== id);
+            try {
+                localStorage.setItem(SURVEY_STORAGE_KEY, JSON.stringify(savedSurveys));
+            } catch (e) {
+                console.error("Silme hatası:", e);
+            }
+            if (typeof window.deleteSurveyFromCloud === 'function') {
+                window.deleteSurveyFromCloud(id);
+            }
+            renderSavedSurveys();
+            showToast("Değerlendirme kaydı silindi.");
+        }
+
+        function openSurveyModal(id) {
+            const rec = savedSurveys.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('modalClientName').textContent = rec.fullName;
+            document.getElementById('modalClientMeta').textContent = `+${rec.phone} • ${rec.createdAt}`;
+
+            const content = document.getElementById('modalContent');
+            content.innerHTML = "";
+            let summaryLines = [`*Danışan Değerlendirme Özeti*`, `Ad Soyad: ${rec.fullName}`, `Tarih: ${rec.createdAt}`, ""];
+
+            SURVEY_STEPS.slice(1).forEach(step => {
+                const section = document.createElement('div');
+                section.className = "bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-2";
+                section.innerHTML = `<h4 class="text-xs font-bold text-[#003b36] uppercase tracking-wide">${escapeHtml(step.title)}</h4>`;
+                summaryLines.push(`*${step.title}*`);
+
+                step.questions.forEach(q => {
+                    const val = rec.answers[q.id];
+                    const formatted = Array.isArray(val) ? (val.length ? val.join(', ') : '-') : (val || '-');
+                    const item = document.createElement('div');
+                    item.className = "text-xs";
+                    item.innerHTML = `<span class="text-slate-500">${escapeHtml(q.label)}</span><br><strong class="text-slate-800">${escapeHtml(formatted)}</strong>`;
+                    section.appendChild(item);
+                    summaryLines.push(`- ${q.label}: ${formatted}`);
+                });
+
+                summaryLines.push("");
+                content.appendChild(section);
+            });
+
+            document.getElementById('modalSendWpBtn').onclick = () => {
+                dispatchMessage(rec.phone, summaryLines.join('\n'), false);
+            };
+            document.getElementById('surveyDetailModal').classList.remove('hidden');
+        }
+
+        function closeSurveyModal() {
+            document.getElementById('surveyDetailModal').classList.add('hidden');
+        }
+
+        // API ayarlarını localStorage'a kaydet
+        function saveApiSettings() {
+            const enabled = document.getElementById('apiEnabled').checked;
+            const phoneId = document.getElementById('apiPhoneId').value.trim();
+            const token = document.getElementById('apiToken').value.trim();
+            try {
+                localStorage.setItem(API_STORAGE_KEY, JSON.stringify({ enabled, phoneId, token }));
+            } catch (e) {
+                console.error("API ayarı kaydetme hatası:", e);
+            }
+            updateApiStatusLabel();
+        }
+
+        // API ayarlarını yükle
+        function loadApiSettings() {
+            try {
+                const raw = localStorage.getItem(API_STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                document.getElementById('apiEnabled').checked = !!data.enabled;
+                document.getElementById('apiPhoneId').value = data.phoneId || "";
+                document.getElementById('apiToken').value = data.token || "";
+            } catch (e) {
+                console.error("API ayarı okuma hatası:", e);
+            }
+            updateApiStatusLabel();
+        }
+
+        // API durum etiketini güncelle
+        function updateApiStatusLabel() {
+            const enabled = document.getElementById('apiEnabled').checked;
+            const phoneId = document.getElementById('apiPhoneId').value.trim();
+            const token = document.getElementById('apiToken').value.trim();
+            const label = document.getElementById('apiStatusLabel');
+            if (enabled && phoneId && token) {
+                label.textContent = "Aktif (Direkt API gönderimi)";
+                label.className = "text-[11px] font-medium text-emerald-600";
+            } else if (enabled) {
+                label.textContent = "Eksik bilgi (Phone ID veya Token girin)";
+                label.className = "text-[11px] font-medium text-amber-600";
+            } else {
+                label.textContent = "Kapalı (wa.me yönlendirme modu)";
+                label.className = "text-[11px] text-slate-500";
+            }
+        }
+
+        // WhatsApp mesajını API aktifse doğrudan, değilse wa.me ile gönder
+        async function dispatchMessage(phone, text, withButtons = false) {
+            const normalized = normalizePhone(phone);
+            const enabled = document.getElementById('apiEnabled').checked;
+            const phoneId = document.getElementById('apiPhoneId').value.trim();
+            const token = document.getElementById('apiToken').value.trim();
+
+            if (!enabled || !phoneId || !token) {
+                const url = `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+                window.open(url, '_blank');
+                showToast("WhatsApp sohbeti açılıyor...");
+                return;
+            }
+
+            const payload = withButtons ? {
+                messaging_product: "whatsapp",
+                to: normalized,
+                type: "interactive",
+                interactive: {
+                    type: "button",
+                    body: { text: text },
+                    action: {
+                        buttons: [
+                            { type: "reply", reply: { id: "BTN_EVET", title: "EVET" } },
+                            { type: "reply", reply: { id: "BTN_HAYIR", title: "HAYIR" } }
+                        ]
+                    }
+                }
+            } : {
+                messaging_product: "whatsapp",
+                to: normalized,
+                type: "text",
+                text: { body: text }
+            };
+
+            try {
+                showToast("Mesaj API üzerinden gönderiliyor...");
+                const res = await fetch(`https://graph.facebook.com/v20.0/${encodeURIComponent(phoneId)}/messages`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    const errMsg = data?.error?.message || "API gönderim hatası";
+                    showToast(`Hata: ${errMsg}`);
+                    return;
+                }
+                showToast("Mesaj uygulama açmadan başarıyla gönderildi!");
+            } catch (err) {
+                console.error("WhatsApp API hatası:", err);
+                showToast("Bağlantı hatası: API isteği gönderilemedi.");
+            }
+        }
+
+        // localStorage'dan danışanları yükle
+        function loadClients() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    clients = JSON.parse(raw);
+                } else {
+                    // Örnek başlangıç verisi
+                    clients = [
+                        {
+                            id: Date.now() + 1,
+                            name: "Ayşe Yılmaz",
+                            phone: "5321234567",
+                            date: "2026-12-22",
+                            time: "14:00",
+                            consent: true
+                        },
+                        {
+                            id: Date.now() + 2,
+                            name: "Mehmet Demir",
+                            phone: "5339876543",
+                            date: "2026-12-23",
+                            time: "11:30",
+                            consent: false
+                        }
+                    ];
+                    saveClients();
+                }
+            } catch (e) {
+                console.error("Veri okuma hatası:", e);
+                clients = [];
+            }
+        }
+
+        // localStorage'a danışanları kaydet
+        function saveClients() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+            } catch (e) {
+                console.error("Veri kaydetme hatası:", e);
+            }
+        }
+
+        // Toast bildirim göster
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toastText');
+            text.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Telefon numarasını Türkiye WhatsApp formatına (905XXXXXXXXX) çevir
+        function normalizePhone(phone) {
+            let digits = (phone || "").replace(/\D/g, "");
+            if (digits.startsWith("0")) digits = digits.substring(1);
+            if (digits.length === 10 && digits.startsWith("5")) digits = "90" + digits;
+            return digits;
+        }
+
+        // Değişkenleri metne yerleştir
+        function buildMessage(template, data) {
+            return (template || "")
+                .replaceAll("{isim}", data.name || "Danışanımız")
+                .replaceAll("{tarih}", data.date || "-")
+                .replaceAll("{saat}", data.time || "-");
+        }
+
+        // Şablonu metin kutusuna yükle
+        function loadTemplate() {
+            const key = document.getElementById('templateSelect').value;
+            document.getElementById('messageInput').value = TEMPLATES[key] ?? "";
+            updatePreview();
+        }
+
+        // Canlı WhatsApp önizlemesini güncelle
+        function updatePreview() {
+            const raw = document.getElementById('messageInput').value.trim();
+            const previewEl = document.getElementById('previewText');
+            const replyEl = document.getElementById('previewAutoReply');
+            const sample = raw || "Mesajınızı yukarıdaki alana yazın...";
+            previewEl.textContent = buildMessage(sample, {
+                name: "Ayşe Yılmaz",
+                date: "2026-12-22",
+                time: "14:00"
+            });
+            replyEl.classList.add('hidden');
+        }
+
+        // Önizlemedeki EVET / HAYIR butonuna tıklandığında otomatik cevabı simüle et
+        function simulatePreviewReply(isApproved) {
+            const replyEl = document.getElementById('previewAutoReply');
+            const template = isApproved ? TEMPLATES.onay_yanit : TEMPLATES.red_yanit;
+            replyEl.textContent = buildMessage(template, {
+                name: "Ayşe Yılmaz",
+                date: "2026-12-22",
+                time: "14:00"
+            });
+            replyEl.classList.remove('hidden');
+            showToast(isApproved ? "EVET seçildi: Onay yanıtı önizleniyor." : "HAYIR seçildi: Red yanıtı önizleniyor.");
+        }
+
+        // Değişken etiketini imlecin olduğu yere ekle
+        function insertTag(tag) {
+            const textarea = document.getElementById('messageInput');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + tag + text.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+            updatePreview();
+        }
+
+        // Hemen Gönder (Liste dışı)
+        function sendQuickMessage() {
+            const name = document.getElementById('quickName').value.trim() || "Danışanımız";
+            const phone = normalizePhone(document.getElementById('quickPhone').value);
+            const hasConsent = document.getElementById('quickConsent').checked;
+            const rawMessage = document.getElementById('messageInput').value.trim();
+
+            if (!phone || phone.length < 10) {
+                showToast("Lütfen geçerli bir telefon numarası girin.");
+                return;
+            }
+            if (!hasConsent) {
+                showToast("Gönderim yapmadan önce izin onay kutusunu işaretleyin.");
+                return;
+            }
+            if (!rawMessage) {
+                showToast("Lütfen göndermek için bir mesaj yazın.");
+                return;
+            }
+
+            const finalMessage = buildMessage(rawMessage, {
+                name: name,
+                date: new Date().toLocaleDateString('tr-TR'),
+                time: "-"
+            });
+            const templateKey = document.getElementById('templateSelect').value;
+            dispatchMessage(phone, finalMessage, templateKey === 'riza' || templateKey === 'randevu');
+        }
+
+        // Yeni danışan ekle
+        function addClient(event) {
+            event.preventDefault();
+            const name = document.getElementById('clientName').value.trim();
+            const phoneRaw = document.getElementById('clientPhone').value.trim();
+            const phone = normalizePhone(phoneRaw);
+            const date = document.getElementById('clientDate').value;
+            const time = document.getElementById('clientTime').value;
+            const consent = document.getElementById('clientConsent').checked;
+
+            if (!phone || phone.length < 10) {
+                showToast("Lütfen geçerli bir telefon numarası girin.");
+                return;
+            }
+
+            clients.unshift({
+                id: Date.now(),
+                name,
+                phone,
+                date,
+                time,
+                consent
+            });
+
+            saveClients();
+            renderClients();
+            event.target.reset();
+            showToast(`${name} listeye eklendi.`);
+        }
+
+        // İzin durumunu değiştir
+        function toggleConsent(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+            client.consent = !client.consent;
+            saveClients();
+            renderClients();
+            showToast(client.consent ? `${client.name}: İzinli olarak işaretlendi.` : `${client.name}: İzinsiz olarak işaretlendi.`);
+        }
+
+        // Danışanı sil
+        function deleteClient(id) {
+            clients = clients.filter(c => c.id !== id);
+            saveClients();
+            renderClients();
+            showToast("Danışan listeden silindi.");
+        }
+
+        // Danışana mevcut şablonu gönder
+        function sendToClient(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+            const rawMessage = document.getElementById('messageInput').value.trim();
+            if (!rawMessage) {
+                showToast("Lütfen önce mesaj şablonu alanına mesaj yazın.");
+                return;
+            }
+            const finalMessage = buildMessage(rawMessage, client);
+            const templateKey = document.getElementById('templateSelect').value;
+            dispatchMessage(client.phone, finalMessage, templateKey === 'riza' || templateKey === 'randevu');
+        }
+
+        // Onay veya Red otomatik cevabı gönder ve izin durumunu güncelle
+        function handleAutoReply(id, isApproved) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+            client.consent = isApproved;
+            saveClients();
+            renderClients();
+
+            const template = isApproved ? TEMPLATES.onay_yanit : TEMPLATES.red_yanit;
+            const finalMessage = buildMessage(template, client);
+            dispatchMessage(client.phone, finalMessage, false);
+        }
+
+        // Danışan listesini ekrana çiz
+        function renderClients() {
+            const container = document.getElementById('clientListContainer');
+            const emptyState = document.getElementById('emptyState');
+            const query = (document.getElementById('searchInput').value || "").toLowerCase();
+
+            const approvedCount = clients.filter(c => c.consent).length;
+            document.getElementById('totalBadge').textContent = `${approvedCount} İzinli Danışan`;
+
+            const filtered = clients.filter(c =>
+                c.name.toLowerCase().includes(query) ||
+                c.phone.includes(query)
+            );
+
+            container.innerHTML = "";
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(client => {
+                const row = document.createElement('div');
+                row.className = "p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition";
+
+                const consentBadge = client.consent
+                    ? `<button onclick="toggleConsent(${client.id})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"><i class="fa-solid fa-check text-[10px]"></i> İzinli</button>`
+                    : `<button onclick="toggleConsent(${client.id})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"><i class="fa-regular fa-clock text-[10px]"></i> Bekliyor</button>`;
+
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(client.name)}</span>
+                            ${consentBadge}
+                        </div>
+                        <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span><i class="fa-solid fa-phone text-[10px] mr-1"></i>+${escapeHtml(client.phone)}</span>
+                            ${client.date ? `<span><i class="fa-regular fa-calendar text-[10px] mr-1"></i>${escapeHtml(client.date)} ${escapeHtml(client.time || '')}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="sendFormLink(${client.id})" title="Kişiye özel değerlendirme formu linkini WhatsApp'tan gönder" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition flex items-center gap-1">
+                            <i class="fa-solid fa-link text-[10px]"></i>
+                            Form Linki
+                        </button>
+                        <button type="button" onclick="handleAutoReply(${client.id}, true)" title="Onaylandı olarak işaretle ve otomatik yanıt gönder" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">
+                            Onay
+                        </button>
+                        <button type="button" onclick="handleAutoReply(${client.id}, false)" title="Reddedildi olarak işaretle ve otomatik yanıt gönder" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+                            Red
+                        </button>
+                        <button type="button" onclick="sendToClient(${client.id})" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-whatsapp hover:bg-whatsapp-dark text-white transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            Gönder
+                        </button>
+                        <button type="button" onclick="deleteClient(${client.id})" title="Sil" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Güvenli HTML kaçış fonksiyonu
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
