@@ -388,33 +388,25 @@
                     currentUser = cred.user;
                 }
 
-                if (!currentUser) return;
-
-                // Danışanları canlı dinle (RULE 1 & RULE 2: basit collection sorgusu)
+                // Danışanları canlı dinle
                 const clientsCol = collection(db, 'artifacts', appId, 'public', 'data', 'danisanlar');
                 onSnapshot(clientsCol, (snap) => {
-                    const cloudClients = [];
-                    snap.forEach((d) => cloudClients.push({ ...d.data(), id: d.id }));
-                    if (cloudClients.length > 0 && typeof window.syncClientsFromCloud === 'function') {
-                        window.syncClientsFromCloud(cloudClients);
+                    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (typeof window.syncClientsFromCloud === 'function') {
+                        window.syncClientsFromCloud(items);
                     }
                 }, (err) => console.warn('Bulut danışan okuma hatası:', err));
 
-                // Değerlendirmeleri canlı dinle
+                // Değerlendirme formlarını canlı dinle
                 const surveysCol = collection(db, 'artifacts', appId, 'public', 'data', 'degerlendirmeler');
                 onSnapshot(surveysCol, (snap) => {
-                    const cloudSurveys = [];
-                    snap.forEach((d) => cloudSurveys.push({ ...d.data(), id: d.id }));
-                    if (cloudSurveys.length > 0 && typeof window.syncSurveysFromCloud === 'function') {
-                        window.syncSurveysFromCloud(cloudSurveys);
+                    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (typeof window.syncSurveysFromCloud === 'function') {
+                        window.syncSurveysFromCloud(items);
                     }
                 }, (err) => console.warn('Bulut değerlendirme okuma hatası:', err));
-
-                if (typeof window.showToast === 'function') {
-                    window.showToast('Bulut veritabanı bağlantısı aktif!');
-                }
             } catch (e) {
-                console.warn('Bulut veritabanı başlatılamadı:', e);
+                console.warn('Bulut veritabanı başlatılamadı (yerel modda devam ediliyor):', e);
             }
         }
 
@@ -717,9 +709,9 @@
                     showToast("API gönderimi başarısız, token ve ID bilgilerini kontrol edin.");
                 }
             } else {
-                const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
-                window.open(url, '_blank');
-                showToast("WhatsApp sohbeti açılıyor...");
+                const url = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(text)}`;
+                window.location.href = url;
+                showToast("WhatsApp masaüstü uygulaması açılıyor...");
             }
         }
 
